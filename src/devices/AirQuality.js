@@ -149,14 +149,19 @@ export class AirQuality {
         }
         break;
       case "pm25":
-        svc
-          .getCharacteristic(this.Characteristic.PM2_5Density)
-          .updateValue(this._getPM25Density(value));
+        // only update characteristics configure() kept; getCharacteristic() would re-add removed ones
+        if (svc.testCharacteristic(this.Characteristic.PM2_5Density)) {
+          svc
+            .getCharacteristic(this.Characteristic.PM2_5Density)
+            .updateValue(this._getPM25Density(value));
+        }
         break;
       case "tamper":
-        svc
-          .getCharacteristic(this.Characteristic.StatusTampered)
-          .updateValue(this._getStatusTampered(value));
+        if (svc.testCharacteristic(this.Characteristic.StatusTampered)) {
+          svc
+            .getCharacteristic(this.Characteristic.StatusTampered)
+            .updateValue(this._getStatusTampered(value));
+        }
         break;
       default:
         this.logManager.logWarn(

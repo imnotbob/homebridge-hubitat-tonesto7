@@ -337,8 +337,10 @@ export class Thermostat {
 
             case "coolingSetpoint": {
                 const coolTemp = this._convertToHomeKitTemp(value);
-                // Update cooling threshold
-                tstatSvc.getCharacteristic(this.Characteristic.CoolingThresholdTemperature).updateValue(this._clampValue(coolTemp, 10, 35));
+                // Update cooling threshold (only exists with auto mode; getCharacteristic() would add a handler-less one)
+                if (tstatSvc.testCharacteristic(this.Characteristic.CoolingThresholdTemperature)) {
+                    tstatSvc.getCharacteristic(this.Characteristic.CoolingThresholdTemperature).updateValue(this._clampValue(coolTemp, 10, 35));
+                }
 
                 // If in cooling mode, update target temp
                 if (accessory.context.deviceData.attributes.thermostatMode === "cool") {
@@ -349,8 +351,10 @@ export class Thermostat {
 
             case "heatingSetpoint": {
                 const heatTemp = this._convertToHomeKitTemp(value);
-                // Update heating threshold
-                tstatSvc.getCharacteristic(this.Characteristic.HeatingThresholdTemperature).updateValue(this._clampValue(heatTemp, 0, 25));
+                // Update heating threshold (only exists with auto mode; getCharacteristic() would add a handler-less one)
+                if (tstatSvc.testCharacteristic(this.Characteristic.HeatingThresholdTemperature)) {
+                    tstatSvc.getCharacteristic(this.Characteristic.HeatingThresholdTemperature).updateValue(this._clampValue(heatTemp, 0, 25));
+                }
 
                 // If in heating mode, update target temp
                 if (["heat", "emergency heat"].includes(accessory.context.deviceData.attributes.thermostatMode)) {
