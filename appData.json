@@ -1,8 +1,8 @@
 {
     "appDataVer": "1.2",
     "versions": {
-        "mainApp": "3.0.6",
-        "plugin": "3.0.6"
+        "mainApp": "3.0.7",
+        "plugin": "3.0.7"
     },
     "settings": {
         "disableSentry": true

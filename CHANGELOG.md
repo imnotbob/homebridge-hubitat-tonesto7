@@ -1,3 +1,9 @@
+## [3.0.7] - 2026-11-27
+
+- [FIX] **Carbon Dioxide Sensor**: CO2 level read the wrong attribute (carbonDioxideMeasurement) and showed no value in HomeKit
+- [FIX] **Air Quality Sensor**: Low-battery status is only added when the device reports battery
+- [NEW] **App/Plugin Sync Check**: `npm test` now also verifies the Hubitat app's attribute/capability tables against the plugin's device types (`npm run check-sync` to run alone)
+
 ## [3.0.6] - 2025-09-17
 
 - [FIX] **Device Command Batching**: Fixed issue where device commands were not being batched correctly
