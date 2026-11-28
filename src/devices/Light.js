@@ -314,22 +314,22 @@ export class Light {
 
         switch (attribute) {
             case "switch":
-                svc.getCharacteristic(this.Characteristic.On).updateValue(this._getOnState(value));
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.On, this._getOnState(value));
                 break;
             case "level":
-                svc.getCharacteristic(this.Characteristic.Brightness).updateValue(this._transformBrightnessFromDevice(value));
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.Brightness, this._transformBrightnessFromDevice(value));
                 break;
             case "hue":
-                svc.getCharacteristic(this.Characteristic.Hue).updateValue(this._transformHueFromDevice(value));
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.Hue, this._transformHueFromDevice(value));
                 break;
             case "saturation":
-                svc.getCharacteristic(this.Characteristic.Saturation).updateValue(value);
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.Saturation, value);
                 break;
             case "colorTemperature":
-                svc.getCharacteristic(this.Characteristic.ColorTemperature).updateValue(this._kelvinToMired(value));
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.ColorTemperature, this._kelvinToMired(value));
                 break;
             case "color":
-                svc.getCharacteristic(this.Characteristic.Color).updateValue(value);
+                accessory.updateCharacteristicIfPresent(svc, this.Characteristic.Color, value);
                 break;
             case "effectName":
                 this._updateEffects(accessory, svc);

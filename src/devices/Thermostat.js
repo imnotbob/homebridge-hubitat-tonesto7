@@ -24,6 +24,10 @@ export class Thermostat {
         // Configure auto mode thresholds if supported
         if (this._supportsAutoMode(accessory)) {
             this._configureAutoModeThresholds(accessory, svc);
+        } else {
+            // e.g. moved to Cool Only / Heat Only: drop cached thresholds, they'd have no handlers
+            accessory.removeCharacteristicIfPresent(svc, this.Characteristic.CoolingThresholdTemperature);
+            accessory.removeCharacteristicIfPresent(svc, this.Characteristic.HeatingThresholdTemperature);
         }
 
         // Configure fan if supported
@@ -318,19 +322,19 @@ export class Thermostat {
         switch (attribute) {
             case "temperature": {
                 const currentTemp = this._convertToHomeKitTemp(value);
-                tstatSvc.getCharacteristic(this.Characteristic.CurrentTemperature).updateValue(this._clampValue(currentTemp, 0, 100));
+                accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.CurrentTemperature, this._clampValue(currentTemp, 0, 100));
                 break;
             }
 
             case "thermostatMode": {
                 // Update target state
-                tstatSvc.getCharacteristic(this.Characteristic.TargetHeatingCoolingState).updateValue(this._getTargetState(value));
+                accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.TargetHeatingCoolingState, this._getTargetState(value));
 
                 // Update target temperature based on new mode
                 const activeSetpoint = this._getActiveSetpoint(accessory);
                 if (activeSetpoint) {
                     const targetTemp = this._convertToHomeKitTemp(activeSetpoint);
-                    tstatSvc.getCharacteristic(this.Characteristic.TargetTemperature).updateValue(this._clampValue(targetTemp, 10, 38));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.TargetTemperature, this._clampValue(targetTemp, 10, 38));
                 }
                 break;
             }
@@ -339,12 +343,12 @@ export class Thermostat {
                 const coolTemp = this._convertToHomeKitTemp(value);
                 // Update cooling threshold (only exists with auto mode; getCharacteristic() would add a handler-less one)
                 if (tstatSvc.testCharacteristic(this.Characteristic.CoolingThresholdTemperature)) {
-                    tstatSvc.getCharacteristic(this.Characteristic.CoolingThresholdTemperature).updateValue(this._clampValue(coolTemp, 10, 35));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.CoolingThresholdTemperature, this._clampValue(coolTemp, 10, 35));
                 }
 
                 // If in cooling mode, update target temp
                 if (accessory.context.deviceData.attributes.thermostatMode === "cool") {
-                    tstatSvc.getCharacteristic(this.Characteristic.TargetTemperature).updateValue(this._clampValue(coolTemp, 10, 38));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.TargetTemperature, this._clampValue(coolTemp, 10, 38));
                 }
                 break;
             }
@@ -353,33 +357,33 @@ export class Thermostat {
                 const heatTemp = this._convertToHomeKitTemp(value);
                 // Update heating threshold (only exists with auto mode; getCharacteristic() would add a handler-less one)
                 if (tstatSvc.testCharacteristic(this.Characteristic.HeatingThresholdTemperature)) {
-                    tstatSvc.getCharacteristic(this.Characteristic.HeatingThresholdTemperature).updateValue(this._clampValue(heatTemp, 0, 25));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.HeatingThresholdTemperature, this._clampValue(heatTemp, 0, 25));
                 }
 
                 // If in heating mode, update target temp
                 if (["heat", "emergency heat"].includes(accessory.context.deviceData.attributes.thermostatMode)) {
-                    tstatSvc.getCharacteristic(this.Characteristic.TargetTemperature).updateValue(this._clampValue(heatTemp, 10, 38));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.TargetTemperature, this._clampValue(heatTemp, 10, 38));
                 }
                 break;
             }
 
             case "thermostatOperatingState":
-                tstatSvc.getCharacteristic(this.Characteristic.CurrentHeatingCoolingState).updateValue(this._getCurrentState(value));
+                accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.CurrentHeatingCoolingState, this._getCurrentState(value));
                 break;
 
             case "humidity":
                 // getCharacteristic() would re-add a characteristic removed by _configureHumidity
                 if (tstatSvc.testCharacteristic(this.Characteristic.CurrentRelativeHumidity)) {
-                    tstatSvc.getCharacteristic(this.Characteristic.CurrentRelativeHumidity).updateValue(this._clampValue(parseInt(value), 0, 100));
+                    accessory.updateCharacteristicIfPresent(tstatSvc, this.Characteristic.CurrentRelativeHumidity, this._clampValue(parseInt(value), 0, 100));
                 }
                 break;
 
             case "thermostatFanMode": {
                 const fanSvc = accessory.getService(this.Service.Fanv2);
                 if (fanSvc) {
-                    fanSvc.getCharacteristic(this.Characteristic.Active).updateValue(this._getFanActive(value));
-                    fanSvc.getCharacteristic(this.Characteristic.CurrentFanState).updateValue(this._getCurrentFanState(value));
-                    fanSvc.getCharacteristic(this.Characteristic.TargetFanState).updateValue(this._getTargetFanState(value));
+                    accessory.updateCharacteristicIfPresent(fanSvc, this.Characteristic.Active, this._getFanActive(value));
+                    accessory.updateCharacteristicIfPresent(fanSvc, this.Characteristic.CurrentFanState, this._getCurrentFanState(value));
+                    accessory.updateCharacteristicIfPresent(fanSvc, this.Characteristic.TargetFanState, this._getTargetFanState(value));
                 }
                 break;
             }
