@@ -87,12 +87,13 @@ export class Thermostat {
     _configureHumidity(accessory, svc) {
         const minHumidity = 0; // 0%
         const maxHumidity = 100; // 100%
-        if (accessory.hasCapability("RelativeHumidityMeasurement")) {
-            accessory.getOrAddCharacteristic(svc, this.Characteristic.CurrentRelativeHumidity, {
-                getHandler: () => this._clampValue(accessory.context.deviceData.attributes.humidity, minHumidity, maxHumidity),
-                props: { minValue: minHumidity, maxValue: maxHumidity },
-            });
-        }
+        // removeIfMissingPreReq: drop a cached humidity characteristic once the capability is removed
+        accessory.getOrAddCharacteristic(svc, this.Characteristic.CurrentRelativeHumidity, {
+            preReqChk: () => accessory.hasCapability("RelativeHumidityMeasurement"),
+            getHandler: () => this._clampValue(accessory.context.deviceData.attributes.humidity, minHumidity, maxHumidity),
+            props: { minValue: minHumidity, maxValue: maxHumidity },
+            removeIfMissingPreReq: true,
+        });
     }
 
     _configureAutoModeThresholds(accessory, svc) {

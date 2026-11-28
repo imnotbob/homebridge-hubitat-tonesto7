@@ -11,8 +11,9 @@
  *     (otherwise deviceCapabilityList filters them out and they never match).
  *  3. remAttrFLD keys are real remove* inputs, and its attrs are in allowedListFLD.attributes.
  *  4. For each remAttrFLD row: any plugin device type that reads one of its attributes must either
- *     - guard every devData/deviceData .attributes.<attr> read with a positive (non-negated)
- *       hasAttribute("<attr>") or hasCapability("<removed capability>") in the same class method
+ *     - guard every devData/deviceData .attributes.<attr> read with a positive hasAttribute("<attr>") or
+ *       hasCapability("<removed capability>") in the same class member (a negated call only counts as
+ *       an early exit: if (!...) return/continue/throw); members split at methods, accessors and fields
  *       (types that only list it in relevantAttributes need such a guard somewhere in the file), or
  *     - be selected by the removed capability (that device type goes away with it), or
  *     - be selected by a capability listed in keepIf (the app keeps sending the attribute).
@@ -80,7 +81,7 @@ const remAttr = Object.fromEntries(
 );
 
 // Every row key at the start of a line must have parsed; a row in another shape would otherwise be skipped silently.
-const remAttrKeys = [...remAttrSrc.matchAll(/^\s*(\w+)\s*:/gm)].map((m) => m[1]);
+const remAttrKeys = [...remAttrSrc.matchAll(/(?:^|[[,])\s*(\w+)\s*:\s*\[/gm)].map((m) => m[1]).filter((k) => k !== "attrs" && k !== "keepIf");
 const unparsedRows = remAttrKeys.filter((k) => !(k in remAttr));
 
 const removeInputs = new Set([...groovy.matchAll(/^\s*input\s+'(remove\w+)'/gm)].map((m) => m[1]));
@@ -90,14 +91,24 @@ const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Class methods of a device file: [{ start, text }], split at member-level method headers.
 function classMethods(src) {
     const ind = /^([ \t]+)static\s+relevantAttributes/m.exec(src)?.[1] ?? "  ";
-    const hdr = new RegExp(`^${ind}(?:async\\s+|static\\s+)?([_A-Za-z$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{\\s*$`, "gm");
-    const starts = [...src.matchAll(hdr)].filter((m) => !["if", "for", "while", "switch", "catch", "function"].includes(m[1])).map((m) => m.index);
+    // any member-level line at the class-body indent that starts a method, accessor, or field:
+    //   name(...) {   async name(   static name(   get name(   set name(   name = (...) => {   name = async (
+    // multi-line parameter lists are fine: only the start of the line is matched
+    const hdr = new RegExp(`^${ind}(?:static\\s+)?(?:async\\s+|get\\s+|set\\s+)?([#_A-Za-z$][\\w$]*)\\s*(?:\\(|=)`, "gm");
+    const starts = [...src.matchAll(hdr)].filter((m) => !["if", "for", "while", "switch", "catch", "function", "return"].includes(m[1])).map((m) => m.index);
     return starts.map((st, i) => ({ start: st, text: src.slice(st, starts[i + 1] ?? src.length) }));
 }
 
-// true if text has a hasAttribute/hasCapability("name") call that isn't directly negated with "!"
+// true if text has a positive hasAttribute/hasCapability("name") guard:
+//  - a call not negated by "!" (also catches "!(" and "?." forms: the receiver chain may contain "?.")
+//  - or a negated call used as an early exit: if (!x.has...("name")) return/continue/throw
 function hasPositiveCall(text, fn, name) {
-    for (const m of text.matchAll(new RegExp(`(!?)\\s*[\\w$.]*\\.${fn}\\("${escRe(name)}"\\)`, "g"))) if (!m[1]) return true;
+    const call = `[\\w$]+(?:\\??\\.[\\w$]+)*\\??\\.${fn}\\("${escRe(name)}"\\)`;
+    for (const m of text.matchAll(new RegExp(`(!\\s*\\(?\\s*)?${call}`, "g"))) {
+        if (!m[1]) return true;
+        const after = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        if (/^\s*\)*\s*\{?\s*(return|continue|throw)\b/.test(after)) return true;
+    }
     return false;
 }
 
