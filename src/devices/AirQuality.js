@@ -58,7 +58,9 @@ export class AirQuality {
       svc,
       this.Characteristic.StatusLowBattery,
       {
+        preReqChk: () => accessory.hasAttribute("battery"),
         getHandler: () => this._getStatusLowBattery(devData.attributes.battery),
+        removeIfMissingPreReq: true,
       },
     );
   }

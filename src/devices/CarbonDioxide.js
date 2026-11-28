@@ -45,7 +45,7 @@ export class CarbonDioxide {
       this.Characteristic.CarbonDioxideLevel,
       {
         getHandler: () =>
-          this._getCo2Level(devData.attributes.carbonDioxideMeasurement),
+          this._getCo2Level(devData.attributes.carbonDioxide),
       },
     );
   }
