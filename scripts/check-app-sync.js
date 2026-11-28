@@ -11,12 +11,15 @@
  *     (otherwise deviceCapabilityList filters them out and they never match).
  *  3. remAttrFLD keys are real remove* inputs, and its attrs are in allowedListFLD.attributes.
  *  4. For each remAttrFLD row: any plugin device type that reads one of its attributes must either
- *     - guard the read (hasAttribute("<attr>") or hasCapability("<removed capability>") in its file), or
+ *     - guard every devData/deviceData .attributes.<attr> read with a positive (non-negated)
+ *       hasAttribute("<attr>") or hasCapability("<removed capability>") in the same class method
+ *       (types that only list it in relevantAttributes need such a guard somewhere in the file), or
  *     - be selected by the removed capability (that device type goes away with it), or
  *     - be selected by a capability listed in keepIf (the app keeps sending the attribute).
  *     Otherwise "Remove X" would leave that HomeKit value stale.
  *
- * Parsing is regex-based and tied to the current source layout; it fails loudly if a block isn't found.
+ * Parsing is regex-based and tied to the current source layout; it fails loudly if a block isn't found
+ * or if any remAttrFLD row doesn't parse.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -76,7 +79,39 @@ const remAttr = Object.fromEntries(
     [...remAttrSrc.matchAll(/(\w+)\s*:\s*\[\s*attrs\s*:\s*\[([^\]]*)\]\s*,\s*keepIf\s*:\s*\[([^\]]*)\]\s*\]/g)].map((m) => [m[1], { attrs: quoted(m[2]), keepIf: quoted(m[3]) }]),
 );
 
+// Every row key at the start of a line must have parsed; a row in another shape would otherwise be skipped silently.
+const remAttrKeys = [...remAttrSrc.matchAll(/^\s*(\w+)\s*:/gm)].map((m) => m[1]);
+const unparsedRows = remAttrKeys.filter((k) => !(k in remAttr));
+
 const removeInputs = new Set([...groovy.matchAll(/^\s*input\s+'(remove\w+)'/gm)].map((m) => m[1]));
+
+const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Class methods of a device file: [{ start, text }], split at member-level method headers.
+function classMethods(src) {
+    const ind = /^([ \t]+)static\s+relevantAttributes/m.exec(src)?.[1] ?? "  ";
+    const hdr = new RegExp(`^${ind}(?:async\\s+|static\\s+)?([_A-Za-z$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{\\s*$`, "gm");
+    const starts = [...src.matchAll(hdr)].filter((m) => !["if", "for", "while", "switch", "catch", "function"].includes(m[1])).map((m) => m.index);
+    return starts.map((st, i) => ({ start: st, text: src.slice(st, starts[i + 1] ?? src.length) }));
+}
+
+// true if text has a hasAttribute/hasCapability("name") call that isn't directly negated with "!"
+function hasPositiveCall(text, fn, name) {
+    for (const m of text.matchAll(new RegExp(`(!?)\\s*[\\w$.]*\\.${fn}\\("${escRe(name)}"\\)`, "g"))) if (!m[1]) return true;
+    return false;
+}
+
+// Every .attributes.<attr> read sits in a method with a positive guard; with no such reads, a guard anywhere in the file.
+function readsGuarded(src, attr, removedCap) {
+    const guardIn = (t) => hasPositiveCall(t, "hasAttribute", attr) || hasPositiveCall(t, "hasCapability", removedCap);
+    const reads = [...src.matchAll(new RegExp(`\\.attributes\\.${escRe(attr)}\\b`, "g"))].map((m) => m.index);
+    if (!reads.length) return guardIn(src);
+    const methods = classMethods(src);
+    return reads.every((pos) => {
+        const meth = methods.filter((mm) => mm.start <= pos).pop();
+        return meth ? guardIn(meth.text) : false;
+    });
+}
 
 // ---- Plugin side: device types, what they read, how they're selected
 const deviceTypes = {}; // ClassName -> { attrs:Set, src, selectors:Set }
@@ -127,6 +162,7 @@ for (const [k, cap] of Object.entries(capFilter)) {
 
 // ---- Check 3 + 4: remAttrFLD
 if (!Object.keys(remAttr).length) errors.push("remAttrFLD parsed as empty; check its format");
+for (const k of unparsedRows) errors.push(`remAttrFLD row "${k}" didn't parse; expected ${k}: [attrs: [...], keepIf: [...]]`);
 for (const [setting, { attrs, keepIf }] of Object.entries(remAttr)) {
     if (!removeInputs.has(setting)) errors.push(`remAttrFLD key "${setting}" has no matching input '${setting}' in the app`);
     for (const c of keepIf) {
@@ -141,8 +177,7 @@ for (const [setting, { attrs, keepIf }] of Object.entries(remAttr)) {
         if (!allowed.attributes.has(a)) errors.push(`remAttrFLD.${setting} attr "${a}" isn't in allowedListFLD.attributes`);
         for (const [cls, dt] of Object.entries(deviceTypes)) {
             if (!dt.attrs.has(a)) continue;
-            const guarded = dt.src.includes(`hasAttribute("${a}")`) || dt.src.includes(`hasCapability("${removedCap}")`);
-            if (guarded) continue;
+            if (readsGuarded(dt.src, a, removedCap)) continue;
             if (dt.selectors.has(removedCap)) continue;
             if (keepIf.some((c) => dt.selectors.has(c))) continue;
             errors.push(
