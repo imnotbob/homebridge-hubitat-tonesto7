@@ -1,7 +1,11 @@
 ## [3.0.7] - 2026-11-27
 
 - [FIX] **Carbon Dioxide Sensor**: CO2 level read the wrong attribute (carbonDioxideMeasurement) and showed no value in HomeKit
-- [FIX] **Air Quality Sensor**: Low-battery status is only added when the device reports battery
+- [FIX] **Air Quality Sensor**: Low-battery status follows the Battery capability, so "Remove Battery" removes it
+- [FIX] **Adaptive Lighting**: Device refreshes no longer fail with "A Controller with the type/id ... was already added" for adaptive lighting bulbs (same issue as upstream PR #261)
+- [FIX] **Removed Characteristics**: Characteristics dropped by a removed capability (e.g. Remove Humidity/Battery, tamper) are now actually removed from cached accessories
+- [FIX] **Attribute Updates**: Updates no longer silently re-add removed or never-configured characteristics (which appeared in HomeKit without handlers)
+- [FIX] **Thermostat**: Cached cooling/heating threshold controls are removed when auto mode isn't supported (e.g. Cool Only / Heat Only)
 - [NEW] **App/Plugin Sync Check**: `npm test` now also verifies the Hubitat app's attribute/capability tables against the plugin's device types (`npm run check-sync` to run alone)
 
 ## [3.0.6] - 2025-09-17
