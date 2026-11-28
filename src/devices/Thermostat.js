@@ -364,7 +364,10 @@ export class Thermostat {
                 break;
 
             case "humidity":
-                tstatSvc.getCharacteristic(this.Characteristic.CurrentRelativeHumidity).updateValue(this._clampValue(parseInt(value), 0, 100));
+                // getCharacteristic() would re-add a characteristic removed by _configureHumidity
+                if (tstatSvc.testCharacteristic(this.Characteristic.CurrentRelativeHumidity)) {
+                    tstatSvc.getCharacteristic(this.Characteristic.CurrentRelativeHumidity).updateValue(this._clampValue(parseInt(value), 0, 100));
+                }
                 break;
 
             case "thermostatFanMode": {

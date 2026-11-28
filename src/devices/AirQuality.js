@@ -58,7 +58,7 @@ export class AirQuality {
       svc,
       this.Characteristic.StatusLowBattery,
       {
-        preReqChk: () => accessory.hasAttribute("battery"),
+        preReqChk: () => accessory.hasCapability("Battery"),
         getHandler: () => this._getStatusLowBattery(devData.attributes.battery),
         removeIfMissingPreReq: true,
       },
@@ -141,9 +141,12 @@ export class AirQuality {
           .updateValue(this._getAirQualityState(value));
         break;
       case "battery":
-        svc
-          .getCharacteristic(this.Characteristic.StatusLowBattery)
-          .updateValue(this._getStatusLowBattery(value));
+        // getCharacteristic() would re-add a StatusLowBattery removed because Battery was filtered out
+        if (svc.testCharacteristic(this.Characteristic.StatusLowBattery)) {
+          svc
+            .getCharacteristic(this.Characteristic.StatusLowBattery)
+            .updateValue(this._getStatusLowBattery(value));
+        }
         break;
       case "pm25":
         svc

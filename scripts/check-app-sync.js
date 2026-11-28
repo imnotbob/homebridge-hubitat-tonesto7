@@ -13,7 +13,8 @@
  *  4. For each remAttrFLD row: any plugin device type that reads one of its attributes must either
  *     - guard every devData/deviceData .attributes.<attr> read with a positive hasAttribute("<attr>") or
  *       hasCapability("<removed capability>") in the same class member (a negated call only counts as
- *       an early exit: if (!...) return/continue/throw); members split at methods, accessors and fields
+ *       an early exit wrapping just that call: if (!x.has...(...)) return/continue/throw); members split
+ *       at methods, accessors and fields
  *       (types that only list it in relevantAttributes need such a guard somewhere in the file), or
  *     - be selected by the removed capability (that device type goes away with it), or
  *     - be selected by a capability listed in keepIf (the app keeps sending the attribute).
@@ -81,7 +82,12 @@ const remAttr = Object.fromEntries(
 );
 
 // Every row key at the start of a line must have parsed; a row in another shape would otherwise be skipped silently.
-const remAttrKeys = [...remAttrSrc.matchAll(/(?:^|[[,])\s*(\w+)\s*:\s*\[/gm)].map((m) => m[1]).filter((k) => k !== "attrs" && k !== "keepIf");
+// keys at line start (any value shape) plus keys after "[" or "," (rows on one line); inner keys excluded
+const remAttrKeys = [
+    ...new Set(
+        [...remAttrSrc.matchAll(/^\s*(\w+)\s*:/gm), ...remAttrSrc.matchAll(/[[,]\s*(\w+)\s*:/g)].map((m) => m[1]).filter((k) => k !== "attrs" && k !== "keepIf"),
+    ),
+];
 const unparsedRows = remAttrKeys.filter((k) => !(k in remAttr));
 
 const removeInputs = new Set([...groovy.matchAll(/^\s*input\s+'(remove\w+)'/gm)].map((m) => m[1]));
@@ -106,8 +112,10 @@ function hasPositiveCall(text, fn, name) {
     const call = `[\\w$]+(?:\\??\\.[\\w$]+)*\\??\\.${fn}\\("${escRe(name)}"\\)`;
     for (const m of text.matchAll(new RegExp(`(!\\s*\\(?\\s*)?${call}`, "g"))) {
         if (!m[1]) return true;
+        // negated: only an early exit counts, and only when the if ( wraps the negated call by itself
+        const before = text.slice(Math.max(0, m.index - 20), m.index);
         const after = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
-        if (/^\s*\)*\s*\{?\s*(return|continue|throw)\b/.test(after)) return true;
+        if (/if\s*\(\s*$/.test(before) && /^\s*\)*\s*\{?\s*(return|continue|throw)\b/.test(after)) return true;
     }
     return false;
 }
