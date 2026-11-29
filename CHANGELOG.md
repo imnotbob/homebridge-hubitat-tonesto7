@@ -1,16 +1,32 @@
+<<<<<<< HEAD
 ## [3.0.7] - 2026-11-27
 
 - [FIX] **Carbon Dioxide Sensor**: CO2 level read the wrong attribute (carbonDioxideMeasurement) and showed no value in HomeKit
 - [FIX] **Air Quality Sensor**: Low-battery status follows the Battery capability, so "Remove Battery" removes it
 - [FIX] **Adaptive Lighting**: Device refreshes no longer fail with "A Controller with the type/id ... was already added" for adaptive lighting bulbs (same issue as upstream PR #261)
+=======
+## [Unreleased]
+
+- [FIX] **Carbon Dioxide Sensor**: CO2 level read the wrong attribute (carbonDioxideMeasurement) and showed no value in HomeKit
+- [FIX] **Air Quality Sensor**: Low-battery status follows the Battery capability, so "Remove Battery" removes it
+- [FIX] **Adaptive Lighting**: Device refreshes no longer fail with "A Controller with the type/id ... was already added" for adaptive lighting bulbs (same issue as #261)
+>>>>>>> plugin-fixes
 - [FIX] **Removed Characteristics**: Characteristics dropped by a removed capability (e.g. Remove Humidity/Battery, tamper) are now actually removed from cached accessories
 - [FIX] **Attribute Updates**: Updates no longer silently re-add removed or never-configured characteristics (which appeared in HomeKit without handlers)
 - [FIX] **Thermostat**: Cached cooling/heating threshold controls are removed when auto mode isn't supported (e.g. Cool Only / Heat Only)
 - [FIX] **Homebridge Version**: Startup log and the status endpoint report the Homebridge release (e.g. 2.5.0) instead of the Homebridge API version (e.g. 2.7)
+<<<<<<< HEAD
 - [UPDATE] **Homebridge 2 / Node**: Supported Node versions now match Homebridge 2 (^22.12.0 || ^24 || ^26, plus ^20.18.0 for Homebridge 1.x), so Node 26 no longer triggers an engines warning; Node 18 is no longer listed
 - [UPDATE] **Dev Dependencies**: Develop against Homebridge ^2.5.0 and @homebridge/hap-nodejs (replaces the unmaintained hap-nodejs package)
 - [REMOVED] **Dead Code**: Removed the disabled Air Purifier, Energy Meter and Power Meter device types and the `CommunityTypes` library they relied on (it could not work with any current Homebridge), plus the unused `hap-nodejs-community-types` dependency. No visible change: these device types were never enabled
 - [NEW] **App/Plugin Sync Check**: `npm test` now also verifies the Hubitat app's attribute/capability tables against the plugin's device types (`npm run check-sync` to run alone)
+=======
+- [SECURITY] **Plugin Test Endpoint**: `/pluginTest` (unauthenticated) no longer returns the Hubitat access token or hub app URLs in its config output, and the web server no longer sends a wildcard CORS header, so other web pages can't read its responses
+- [FIX] **Metrics Grace Period / Uptime**: The startup grace period duration and metrics uptime were measured from when the metrics file was first created (e.g. "ended after 17240184s"); they now use this process's start time
+- [UPDATE] **Homebridge 2 / Node**: Supported Node versions now match Homebridge 2 (^22.12.0 || ^24 || ^26, plus ^20.18.0 for Homebridge 1.x), so Node 26 no longer triggers an engines warning; Node 18 is no longer listed
+- [UPDATE] **Dev Dependencies**: Develop against Homebridge ^2.5.0 and @homebridge/hap-nodejs (replaces the unmaintained hap-nodejs package)
+- [REMOVED] **Dead Code**: Removed the disabled Air Purifier, Energy Meter and Power Meter device types and the `CommunityTypes` library they relied on (it could not work with any current Homebridge), plus the unused `hap-nodejs-community-types` dependency. No visible change: these device types were never enabled
+>>>>>>> plugin-fixes
 
 ## [3.0.6] - 2025-09-17
 
